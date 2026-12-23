@@ -22,6 +22,10 @@ label{font-size:13px;color:#aaa}
 <label>温度 <span id="tempv">1.0</span></label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
 <button onclick="save()">保存设置</button> <button onclick="clearChat()" style="background:#444">清空对话</button>
 <p style="color:#888;font-size:13px">key 只保存在这台设备的浏览器里；发送时经本站转发到 DeepSeek，本站不保存。</p>
+<label>参考资料（上传 txt / md / pdf，可多选，存在本机浏览器，写文时自动带上）</label>
+<input id="reffiles" type="file" multiple accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf">
+<div id="reflist" style="font-size:14px;line-height:1.8"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </details>
 <div id="chat"></div>
 <div id="bar"><textarea id="input" rows="2" placeholder="写你的设定/要求…"></textarea><button onclick="send()">发送</button></div>
@@ -40,6 +44,7 @@ async function send(){
   saveSilent(); $('input').value=''; add('user',text); history.push({role:'user',content:text});
   const wait=add('assistant','生成中…');
   const messages=[]; if($('system').value.trim())messages.push({role:'system',content:$('system').value});
+  if(refs.length)messages.push({role:'system',content:'以下是参考资料，写作时参考其风格/设定，不要照抄原文：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
   messages.push(...history.slice(-30));
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':$('key').value.trim()},body:JSON.stringify({model:$('model').value,messages,temperature:parseFloat($('temp').value),stream:false})});
@@ -51,5 +56,25 @@ async function send(){
   }catch(e){ wait.textContent='出错：'+e.message; }
   window.scrollTo(0,document.body.scrollHeight);
 }
+
+let refs=JSON.parse(localStorage.getItem('ds_refs')||'[]');
+function renderRefs(){ $('reflist').innerHTML=refs.map((r,i)=>'📄 '+r.name+'（'+Math.round(r.text.length/1000)+'k字） <a href="#" onclick="delRef('+i+');return false" style="color:#ff6961">删除</a>').join('<br>')||'<span style="color:#888">还没上传参考资料</span>'; }
+function delRef(i){ refs.splice(i,1); localStorage.setItem('ds_refs',JSON.stringify(refs)); renderRefs(); }
+async function readPdf(file){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; let out='';
+  for(let n=1;n<=pdf.numPages;n++){ const page=await pdf.getPage(n); const tc=await page.getTextContent(); out+=tc.items.map(it=>it.str).join(' ')+'\n'; }
+  return out;
+}
+$('reffiles').onchange=async e=>{
+  for(const f of e.target.files){
+    try{ const text=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text();
+      refs.push({name:f.name,text:text.slice(0,120000)}); }
+    catch(err){ alert(f.name+' 读取失败：'+err.message); }
+  }
+  try{ localStorage.setItem('ds_refs',JSON.stringify(refs)); }catch(err){ alert('资料太大了，浏览器存不下，删掉一些再传'); }
+  renderRefs();
+};
+renderRefs();
 load();
 </script></body></html>
