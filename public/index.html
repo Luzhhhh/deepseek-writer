@@ -50,9 +50,12 @@ input,textarea,select{width:100%;border:1px solid #f0e2de;border-radius:14px;pad
 <label>全局提示词（聊天和写文都必须执行）</label><textarea id="sys-global" rows="4" placeholder="两边都要遵守的规则…"></textarea>
 <label>写文提示词（只在写文页生效）</label><textarea id="sys-write" rows="5" placeholder="人设、文风、设定…"></textarea>
 <label>聊天提示词（只在聊天页生效，可留空）</label><textarea id="sys-chat" rows="3" placeholder="想让它怎么陪你聊天…"></textarea>
-<label>参考资料（txt / md / pdf，只在写文页带上）</label>
-<input id="reffiles" type="file" multiple accept=".txt,.md,.pdf">
-<div id="reflist" style="font-size:14px;line-height:1.9;margin-top:6px"></div>
+<label>写文参考资料（txt / md / pdf，只在写文页带上）</label>
+<input id="reffiles-write" type="file" multiple accept=".txt,.md,.pdf">
+<div id="reflist-write" style="font-size:14px;line-height:1.9;margin-top:6px"></div>
+<label>聊天参考资料（txt / md / pdf，只在聊天页带上）</label>
+<input id="reffiles-chat" type="file" multiple accept=".txt,.md,.pdf">
+<div id="reflist-chat" style="font-size:14px;line-height:1.9;margin-top:6px"></div>
 <button class="btn" onclick="saveSettings()">保存</button>
 <button class="btn2" onclick="closeModal('settings')">关闭</button>
 <p style="color:#b8a49d;font-size:13px">key 只存在这台设备的浏览器里，本站不保存。</p>
@@ -68,7 +71,7 @@ const $=id=>document.getElementById(id);
 let mode=localStorage.getItem('ds_mode')||'chat';
 let convs=JSON.parse(localStorage.getItem('ds_convs')||'[]');
 let curId=localStorage.getItem('ds_cur')||null;
-let refs=JSON.parse(localStorage.getItem('ds_refs')||'[]');
+let refs={write:JSON.parse(localStorage.getItem('ds_refs_write')||localStorage.getItem('ds_refs')||'[]'),chat:JSON.parse(localStorage.getItem('ds_refs_chat')||'[]')};
 function cur(){ return convs.find(c=>c.id===curId&&c.mode===mode); }
 function ensure(){ let c=cur(); if(!c){ c={id:Date.now()+'',mode,msgs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); } return c; }
 function persist(){ localStorage.setItem('ds_convs',JSON.stringify(convs.slice(0,50))); localStorage.setItem('ds_cur',curId||''); localStorage.setItem('ds_mode',mode); }
@@ -118,19 +121,19 @@ function saveSettings(){
   closeModal('settings');
 }
 $('temp').oninput=e=>$('tempv').textContent=e.target.value;
-function renderRefs(){ $('reflist').innerHTML=refs.map((r,i)=>'📄 '+escapeHtml(r.name)+'（'+Math.round(r.text.length/1000)+'k字） <a href="#" onclick="delRef('+i+');return false" style="color:#d88">删除</a>').join('<br>')||'<span style="color:#b8a49d">还没上传</span>'; }
-function delRef(i){ refs.splice(i,1); localStorage.setItem('ds_refs',JSON.stringify(refs)); renderRefs(); }
+function renderRefs(){ ['write','chat'].forEach(m=>{ $('reflist-'+m).innerHTML=refs[m].map((r,i)=>'📄 '+escapeHtml(r.name)+'（'+Math.round(r.text.length/1000)+'k字） <a href="#" onclick="delRef(\''+m+'\','+i+');return false" style="color:#d88">删除</a>').join('<br>')||'<span style="color:#b8a49d">还没上传</span>'; }); }
+function delRef(m,i){ refs[m].splice(i,1); localStorage.setItem('ds_refs_'+m,JSON.stringify(refs[m])); renderRefs(); }
 async function readPdf(file){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise; let out='';
   for(let n=1;n<=pdf.numPages;n++){ const tc=await (await pdf.getPage(n)).getTextContent(); out+=tc.items.map(i=>i.str).join(' ')+'\n'; }
   return out;
 }
-$('reffiles').onchange=async e=>{
-  for(const f of e.target.files){ try{ const t=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text(); refs.push({name:f.name,text:t.slice(0,120000)}); }catch(err){ alert(f.name+' 读取失败'); } }
-  try{ localStorage.setItem('ds_refs',JSON.stringify(refs)); }catch(err){ alert('资料太大了，删掉一些再传'); }
+['write','chat'].forEach(m=>{ $('reffiles-'+m).onchange=async e=>{
+  for(const f of e.target.files){ try{ const t=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text(); refs[m].push({name:f.name,text:t.slice(0,120000)}); }catch(err){ alert(f.name+' 读取失败'); } }
+  try{ localStorage.setItem('ds_refs_'+m,JSON.stringify(refs[m])); }catch(err){ alert('资料太大了，删掉一些再传'); }
   renderRefs();
-};
+}; });
 async function send(){
   const text=$('input').value.trim(); if(!text)return;
   const key=localStorage.getItem('ds_key')||'';
@@ -144,7 +147,7 @@ async function send(){
   if(globalSys.trim())messages.push({role:'system',content:globalSys});
   const sys=localStorage.getItem(mode==='write'?'ds_sys_write':'ds_sys_chat')||'';
   if(sys.trim())messages.push({role:'system',content:sys});
-  if(mode==='write'&&refs.length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
+  if(refs[mode].length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs[mode].map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
   messages.push(...c.msgs.slice(-30));
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1')})});
