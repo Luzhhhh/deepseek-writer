@@ -47,6 +47,7 @@ input,textarea,select{width:100%;border:1px solid #f0e2de;border-radius:14px;pad
 <label>DeepSeek API key（写文和聊天共用）</label><input id="key" type="password" placeholder="sk-...">
 <label>模型（共用）</label><select id="model"><option value="deepseek-flash">deepseek-flash（快、便宜）</option><option value="deepseek-v4-pro">deepseek-v4-pro（强、贵一点）</option></select>
 <label>温度 <span id="tempv">1</span>（共用）</label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
+<label>全局提示词（聊天和写文都必须执行）</label><textarea id="sys-global" rows="4" placeholder="两边都要遵守的规则…"></textarea>
 <label>写文提示词（只在写文页生效）</label><textarea id="sys-write" rows="5" placeholder="人设、文风、设定…"></textarea>
 <label>聊天提示词（只在聊天页生效，可留空）</label><textarea id="sys-chat" rows="3" placeholder="想让它怎么陪你聊天…"></textarea>
 <label>参考资料（txt / md / pdf，只在写文页带上）</label>
@@ -101,6 +102,7 @@ function openSettings(){
   $('key').value=localStorage.getItem('ds_key')||'';
   $('model').value=localStorage.getItem('ds_model')||'deepseek-flash';
   $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value;
+  $('sys-global').value=localStorage.getItem('ds_sys_global')||'';
   $('sys-write').value=localStorage.getItem('ds_sys_write')||localStorage.getItem('ds_system')||'';
   $('sys-chat').value=localStorage.getItem('ds_sys_chat')||'';
   renderRefs(); $('settings').classList.add('open');
@@ -110,6 +112,7 @@ function saveSettings(){
   localStorage.setItem('ds_key',$('key').value.trim());
   localStorage.setItem('ds_model',$('model').value);
   localStorage.setItem('ds_temp',$('temp').value);
+  localStorage.setItem('ds_sys_global',$('sys-global').value);
   localStorage.setItem('ds_sys_write',$('sys-write').value);
   localStorage.setItem('ds_sys_chat',$('sys-chat').value);
   closeModal('settings');
@@ -137,6 +140,8 @@ async function send(){
   c.msgs.push({role:'user',content:text}); persist(); add('user',text);
   const wait=add('assistant','…');
   const messages=[];
+  const globalSys=localStorage.getItem('ds_sys_global')||'';
+  if(globalSys.trim())messages.push({role:'system',content:globalSys});
   const sys=localStorage.getItem(mode==='write'?'ds_sys_write':'ds_sys_chat')||'';
   if(sys.trim())messages.push({role:'system',content:sys});
   if(mode==='write'&&refs.length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
