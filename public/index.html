@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的写文AI</title>
+<style>
+body{font-family:-apple-system,sans-serif;margin:0;background:#111;color:#eee}
+header{padding:12px 16px;background:#1c1c1e;position:sticky;top:0}
+button{background:#0a84ff;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px}
+input,textarea,select{width:100%;box-sizing:border-box;background:#2c2c2e;color:#eee;border:1px solid #444;border-radius:10px;padding:10px;font-size:15px;margin:6px 0}
+#chat{padding:16px 16px 120px;max-width:760px;margin:auto}
+.msg{white-space:pre-wrap;line-height:1.7;margin:14px 0;padding:12px 14px;border-radius:14px}
+.user{background:#0a3d66;margin-left:12%}.ai{background:#242426;margin-right:4%}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#1c1c1e;padding:10px;display:flex;gap:8px}
+#bar textarea{flex:1;margin:0;max-height:110px}
+details{max-width:760px;margin:auto;padding:0 16px}
+label{font-size:13px;color:#aaa}
+</style></head><body>
+<header><b>我的写文AI</b> <span style="color:#888;font-size:13px">DeepSeek 直连 · key 只存本机浏览器</span></header>
+<details id="settings"><summary style="padding:12px 0">设置（key / 人设 / 模型）</summary>
+<label>DeepSeek API key</label><input id="key" type="password" placeholder="sk-...">
+<label>系统提示词（人设、文风、设定都写这里）</label><textarea id="system" rows="6" placeholder="你是一个写文助手，按我的设定写……"></textarea>
+<label>模型</label><select id="model"><option value="deepseek-flash">deepseek-flash（快、便宜）</option><option value="deepseek-v4-pro">deepseek-v4-pro（强、贵一点）</option></select>
+<label>温度 <span id="tempv">1.0</span></label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
+<button onclick="save()">保存设置</button> <button onclick="clearChat()" style="background:#444">清空对话</button>
+<p style="color:#888;font-size:13px">key 只保存在这台设备的浏览器里；发送时经本站转发到 DeepSeek，本站不保存。</p>
+</details>
+<div id="chat"></div>
+<div id="bar"><textarea id="input" rows="2" placeholder="写你的设定/要求…"></textarea><button onclick="send()">发送</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let history=JSON.parse(localStorage.getItem('ds_history')||'[]');
+function load(){ $('key').value=localStorage.getItem('ds_key')||''; $('system').value=localStorage.getItem('ds_system')||''; $('model').value=localStorage.getItem('ds_model')||'deepseek-flash'; $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value; history.forEach(m=>add(m.role,m.content,false)); if(!$('key').value)$('settings').open=true; }
+function saveSilent(){ localStorage.setItem('ds_key',$('key').value.trim()); localStorage.setItem('ds_system',$('system').value); localStorage.setItem('ds_model',$('model').value); localStorage.setItem('ds_temp',$('temp').value); }
+function save(){ saveSilent(); alert('已保存'); }
+$('temp').oninput=e=>$('tempv').textContent=e.target.value;
+function add(role,text,scroll=true){ const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai'); d.textContent=text; $('chat').appendChild(d); if(scroll)window.scrollTo(0,document.body.scrollHeight); return d; }
+function clearChat(){ history=[]; localStorage.removeItem('ds_history'); $('chat').innerHTML=''; }
+async function send(){
+  const text=$('input').value.trim(); if(!text)return;
+  if(!$('key').value.trim()){ alert('先在设置里填 API key 并保存'); $('settings').open=true; return; }
+  saveSilent(); $('input').value=''; add('user',text); history.push({role:'user',content:text});
+  const wait=add('assistant','生成中…');
+  const messages=[]; if($('system').value.trim())messages.push({role:'system',content:$('system').value});
+  messages.push(...history.slice(-30));
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':$('key').value.trim()},body:JSON.stringify({model:$('model').value,messages,temperature:parseFloat($('temp').value),stream:false})});
+    const data=await r.json();
+    if(!r.ok) throw new Error((data.error&&(data.error.message||data.error))||('HTTP '+r.status));
+    const reply=data.choices[0].message.content;
+    wait.textContent=reply; history.push({role:'assistant',content:reply});
+    localStorage.setItem('ds_history',JSON.stringify(history.slice(-60)));
+  }catch(e){ wait.textContent='出错：'+e.message; }
+  window.scrollTo(0,document.body.scrollHeight);
+}
+load();
+</script></body></html>
