@@ -2,19 +2,25 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的写文AI</title>
 <style>
-body{font-family:-apple-system,sans-serif;margin:0;background:#111;color:#eee}
-header{padding:12px 16px;background:#1c1c1e;position:sticky;top:0}
-button{background:#0a84ff;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px}
-input,textarea,select{width:100%;box-sizing:border-box;background:#2c2c2e;color:#eee;border:1px solid #444;border-radius:10px;padding:10px;font-size:15px;margin:6px 0}
-#chat{padding:16px 16px 120px;max-width:760px;margin:auto}
-.msg{white-space:pre-wrap;line-height:1.7;margin:14px 0;padding:12px 14px;border-radius:14px}
-.user{background:#0a3d66;margin-left:12%}.ai{background:#242426;margin-right:4%}
-#bar{position:fixed;bottom:0;left:0;right:0;background:#1c1c1e;padding:10px;display:flex;gap:8px}
-#bar textarea{flex:1;margin:0;max-height:110px}
-details{max-width:760px;margin:auto;padding:0 16px}
-label{font-size:13px;color:#aaa}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:linear-gradient(180deg,#fdfbfb,#f6f1ee);color:#3a3230;min-height:100vh}
+header{padding:20px 20px 8px;max-width:760px;margin:auto}
+header b{font-size:24px;letter-spacing:.5px;background:linear-gradient(90deg,#e8a2b8,#c9a7d8,#a8c3e8);-webkit-background-clip:text;background-clip:text;color:transparent}
+header span{display:block;color:#b3a49c;font-size:13px;margin-top:4px}
+button{background:linear-gradient(135deg,#f3c6d3,#d9c2e9);color:#5a4350;border:0;border-radius:999px;padding:10px 18px;font-size:15px;box-shadow:0 4px 14px rgba(220,180,200,.35)}
+input,textarea,select{width:100%;background:#fff;color:#3a3230;border:1px solid #f0e2e4;border-radius:16px;padding:11px 14px;font-size:15px;margin:6px 0;outline:none}
+input:focus,textarea:focus{border-color:#e8b7c8;box-shadow:0 0 0 3px rgba(243,198,211,.35)}
+#chat{padding:12px 16px 130px;max-width:760px;margin:auto}
+.msg{white-space:pre-wrap;line-height:1.8;margin:14px 0;padding:14px 18px;border-radius:22px;box-shadow:0 6px 20px rgba(200,170,180,.18);font-size:15.5px}
+.user{background:linear-gradient(135deg,#fbe3ec,#f3e8fb);margin-left:14%;border-bottom-right-radius:6px}
+.ai{background:#fff;margin-right:6%;border-bottom-left-radius:6px}
+#bar{position:fixed;bottom:14px;left:12px;right:12px;max-width:736px;margin:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);padding:8px;display:flex;gap:8px;border-radius:26px;box-shadow:0 10px 30px rgba(200,170,180,.3);border:1px solid #f5e8ea}
+#bar textarea{flex:1;margin:0;max-height:110px;border:0;background:transparent;box-shadow:none!important}
+details{max-width:760px;margin:6px auto;padding:4px 20px;background:rgba(255,255,255,.65);border-radius:22px;border:1px solid #f5e8ea}
+summary{cursor:pointer;color:#a07d8c;font-size:14px}
+label{font-size:13px;color:#b3a49c}
 </style></head><body>
-<header><b>我的写文AI</b> <span style="color:#888;font-size:13px">DeepSeek 直连 · key 只存本机浏览器</span></header>
+<header><b>destiny ✦ 我的写文AI</b><span>DeepSeek 直连 · key 只存本机浏览器</span></header>
 <details id="settings"><summary style="padding:12px 0">设置（key / 人设 / 模型）</summary>
 <label>DeepSeek API key</label><input id="key" type="password" placeholder="sk-...">
 <label>系统提示词（人设、文风、设定都写这里）</label><textarea id="system" rows="6" placeholder="你是一个写文助手，按我的设定写……"></textarea>
