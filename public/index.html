@@ -3,103 +3,154 @@
 <title>DS</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:linear-gradient(180deg,#fdfbfb,#f6f1ee);color:#3a3230;min-height:100vh}
-header{padding:20px 20px 8px;max-width:760px;margin:auto}
-header b{font-size:24px;letter-spacing:.5px;background:linear-gradient(90deg,#e8a2b8,#c9a7d8,#a8c3e8);-webkit-background-clip:text;background-clip:text;color:transparent}
-header span{display:block;color:#b3a49c;font-size:13px;margin-top:4px}
-button{background:linear-gradient(135deg,#f3c6d3,#d9c2e9);color:#5a4350;border:0;border-radius:999px;padding:10px 18px;font-size:15px;box-shadow:0 4px 14px rgba(220,180,200,.35)}
-input,textarea,select{width:100%;background:#fff;color:#3a3230;border:1px solid #f0e2e4;border-radius:16px;padding:11px 14px;font-size:15px;margin:6px 0;outline:none}
-input:focus,textarea:focus{border-color:#e8b7c8;box-shadow:0 0 0 3px rgba(243,198,211,.35)}
-#chat{padding:12px 16px 130px;max-width:760px;margin:auto}
-.msg{white-space:pre-wrap;line-height:1.8;margin:14px 0;padding:14px 18px;border-radius:22px;box-shadow:0 6px 20px rgba(200,170,180,.18);font-size:15.5px}
-.user{background:linear-gradient(135deg,#fbe3ec,#f3e8fb);margin-left:14%;border-bottom-right-radius:6px}
-.ai{background:#fff;margin-right:6%;border-bottom-left-radius:6px}
-#bar{position:fixed;bottom:14px;left:12px;right:12px;max-width:736px;margin:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);padding:8px;display:flex;gap:8px;border-radius:26px;box-shadow:0 10px 30px rgba(200,170,180,.3);border:1px solid #f5e8ea}
-#bar textarea{flex:1;margin:0;max-height:110px;border:0;background:transparent;box-shadow:none!important}
-details{max-width:760px;margin:6px auto;padding:4px 20px;background:rgba(255,255,255,.65);border-radius:22px;border:1px solid #f5e8ea}
-summary{cursor:pointer;color:#a07d8c;font-size:14px}
-label{font-size:13px;color:#b3a49c}
-.row{display:flex;gap:14px;margin:18px 2px;line-height:1.8;font-size:15.5px}
-.who{flex:0 0 34px;font-weight:600;color:#c08aa0;text-transform:lowercase}
-.row.ai .who{color:#9aa8d8}
-.row .txt{white-space:pre-wrap;flex:1}
+body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:#faf8f7;color:#2e2a28;min-height:100vh}
+.top{position:sticky;top:0;z-index:5;background:rgba(250,248,247,.88);backdrop-filter:blur(14px);border-bottom:1px solid #f0e7e4;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.logo{font-weight:700;font-size:20px;letter-spacing:2px}
+.tabs{display:flex;background:#f1e9e7;border-radius:999px;padding:3px;margin-left:6px}
+.tabs button{border:0;background:transparent;padding:7px 16px;border-radius:999px;font-size:14px;color:#8a7a74}
+.tabs button.on{background:#fff;color:#2e2a28;box-shadow:0 2px 8px rgba(180,150,140,.25)}
+.sp{flex:1}
+.icon{border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;color:#6b5a54}
+#chat{max-width:720px;margin:auto;padding:20px 20px 140px}
+.row{display:flex;gap:14px;margin:22px 0;line-height:1.85;font-size:15.5px}
+.who{flex:0 0 30px;font-weight:700;font-size:13px;padding-top:3px;color:#c58aa2}
+.row.ai .who{color:#93a3d4}
+.txt{white-space:pre-wrap;flex:1;word-break:break-word}
+.empty{text-align:center;color:#c4b3ac;margin-top:18vh;font-size:15px;line-height:2}
+.empty b{font-size:28px;letter-spacing:4px;color:#d8c2ba}
+#bar{position:fixed;bottom:16px;left:14px;right:14px;max-width:692px;margin:auto;background:#fff;border:1px solid #f0e2de;border-radius:28px;box-shadow:0 12px 34px rgba(190,155,145,.28);display:flex;gap:8px;padding:8px;align-items:flex-end}
+#input{flex:1;border:0;outline:none;resize:none;font-size:16px;padding:10px 12px;max-height:120px;font-family:inherit;background:transparent}
+#send{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(135deg,#f2c4d4,#d8c6ee);color:#5c4450;font-size:15px}
+.modal{position:fixed;inset:0;background:rgba(60,45,45,.35);display:none;z-index:10;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:26px 26px 0 0;padding:22px}
+.sheet h3{margin:4px 0 14px}
+label{font-size:13px;color:#a08b84;display:block;margin-top:14px}
+input,textarea,select{width:100%;border:1px solid #f0e2de;border-radius:14px;padding:11px 13px;font-size:15px;margin-top:6px;font-family:inherit;outline:none;background:#fffdfc}
+.btn{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(135deg,#f2c4d4,#d8c6ee);color:#5c4450;font-size:15px;margin-top:18px}
+.btn2{border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:11px 18px;color:#8a7a74;margin-top:18px}
+.conv{padding:12px 6px;border-bottom:1px solid #f5ece9;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.conv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv a{color:#c58aa2;text-decoration:none;flex:0 0 auto}
 </style></head><body>
-
-<div style="max-width:760px;margin:auto;padding:6px 20px;display:flex;gap:10px">
-<button id="tab-write" onclick="setMode('write')">✦ 写文</button>
-<button id="tab-chat" onclick="setMode('chat')" style="background:#fff;color:#a07d8c">💬 聊天 1v1</button>
-</div>
-<details id="settings"><summary style="padding:12px 0">设置（key / 人设 / 模型）</summary>
-<label>DeepSeek API key</label><input id="key" type="password" placeholder="sk-...">
-<label>系统提示词（人设、文风、设定都写这里）</label><textarea id="system" rows="6" placeholder="你是一个写文助手，按我的设定写……"></textarea>
-<label>模型</label><select id="model"><option value="deepseek-flash">deepseek-flash（快、便宜）</option><option value="deepseek-v4-pro">deepseek-v4-pro（强、贵一点）</option></select>
-<label>温度 <span id="tempv">1.0</span></label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
-<button onclick="save()">保存设置</button> <button onclick="clearChat()" style="background:#fff;color:#a07d8c">清空对话</button>
-<p style="color:#888;font-size:13px">key 只保存在这台设备的浏览器里；发送时经本站转发到 DeepSeek，本站不保存。</p>
-<label>参考资料（上传 txt / md / pdf，可多选，存在本机浏览器，写文时自动带上）</label>
-<input id="reffiles" type="file" multiple accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf">
-<div id="reflist" style="font-size:14px;line-height:1.8"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-</details>
+<div class="top"><div class="logo">DS</div>
+<div class="tabs"><button id="tab-write" onclick="setMode('write')">写文</button><button id="tab-chat" onclick="setMode('chat')">聊天</button></div>
+<div class="sp"></div>
+<button class="icon" onclick="openList()">☰</button>
+<button class="icon" onclick="newChat()">＋ 新对话</button>
+<button class="icon" onclick="openSettings()">⚙</button></div>
 <div id="chat"></div>
-<div id="bar"><textarea id="input" rows="2" placeholder="写你的设定/要求…"></textarea><button onclick="send()">发送</button></div>
+<div id="bar"><textarea id="input" rows="1" placeholder="说点什么…"></textarea><button id="send" onclick="send()">发送</button></div>
+
+<div class="modal" id="settings"><div class="sheet">
+<h3>设置（全局）</h3>
+<label>DeepSeek API key（写文和聊天共用）</label><input id="key" type="password" placeholder="sk-...">
+<label>模型（共用）</label><select id="model"><option value="deepseek-flash">deepseek-flash（快、便宜）</option><option value="deepseek-v4-pro">deepseek-v4-pro（强、贵一点）</option></select>
+<label>温度 <span id="tempv">1</span>（共用）</label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
+<label>写文提示词（只在写文页生效）</label><textarea id="sys-write" rows="5" placeholder="人设、文风、设定…"></textarea>
+<label>聊天提示词（只在聊天页生效，可留空）</label><textarea id="sys-chat" rows="3" placeholder="想让它怎么陪你聊天…"></textarea>
+<label>参考资料（txt / md / pdf，只在写文页带上）</label>
+<input id="reffiles" type="file" multiple accept=".txt,.md,.pdf">
+<div id="reflist" style="font-size:14px;line-height:1.9;margin-top:6px"></div>
+<button class="btn" onclick="saveSettings()">保存</button>
+<button class="btn2" onclick="closeModal('settings')">关闭</button>
+<p style="color:#b8a49d;font-size:13px">key 只存在这台设备的浏览器里，本站不保存。</p>
+</div></div>
+
+<div class="modal" id="list"><div class="sheet">
+<h3>对话记录</h3><div id="convlist"></div>
+<button class="btn2" onclick="closeModal('list')">关闭</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let mode=localStorage.getItem('ds_mode')||'write';
-let histories={write:JSON.parse(localStorage.getItem('ds_history_write')||localStorage.getItem('ds_history')||'[]'),chat:JSON.parse(localStorage.getItem('ds_history_chat')||'[]')};
-let history=histories[mode];
-function setMode(m){ mode=m; history=histories[m]; localStorage.setItem('ds_mode',m);
-  $('tab-write').style.background=m==='write'?'linear-gradient(135deg,#f3c6d3,#d9c2e9)':'#fff';
-  $('tab-chat').style.background=m==='chat'?'linear-gradient(135deg,#f3c6d3,#d9c2e9)':'#fff';
-  $('chat').innerHTML=''; history.forEach(x=>add(x.role,x.content,false));
-  $('input').placeholder=m==='write'?'写你的设定/要求…':'跟它聊天…'; window.scrollTo(0,document.body.scrollHeight); }
-function load(){ $('key').value=localStorage.getItem('ds_key')||''; $('system').value=localStorage.getItem('ds_system')||''; $('model').value=localStorage.getItem('ds_model')||'deepseek-flash'; $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value; history.forEach(m=>add(m.role,m.content,false)); if(!$('key').value)$('settings').open=true; }
-function saveSilent(){ localStorage.setItem('ds_key',$('key').value.trim()); localStorage.setItem('ds_system',$('system').value); localStorage.setItem('ds_model',$('model').value); localStorage.setItem('ds_temp',$('temp').value); }
-function save(){ saveSilent(); $('settings').open=false; alert('已保存'); }
-$('temp').oninput=e=>$('tempv').textContent=e.target.value;
-function add(role,text,scroll=true){ const d=document.createElement('div');
-  if(true){ d.className='row '+(role==='user'?'user':'ai'); d.innerHTML='<div class="who">'+(role==='user'?'me':'ds')+'</div><div class="txt"></div>'; d.querySelector('.txt').textContent=text; d._txt=d.querySelector('.txt'); }
-  else { d.className='msg '+(role==='user'?'user':'ai'); d.textContent=text; d._txt=d; }
-  $('chat').appendChild(d); if(scroll)window.scrollTo(0,document.body.scrollHeight); return d._txt; }
-function clearChat(){ histories[mode]=[]; history=histories[mode]; localStorage.removeItem('ds_history_'+mode); $('chat').innerHTML=''; }
-async function send(){
-  const text=$('input').value.trim(); if(!text)return;
-  if(!$('key').value.trim()){ alert('先在设置里填 API key 并保存'); $('settings').open=true; return; }
-  saveSilent(); $('input').value=''; add('user',text); history.push({role:'user',content:text});
-  const wait=add('assistant','生成中…');
-  const messages=[]; if($('system').value.trim())messages.push({role:'system',content:$('system').value});
-  if(mode==='write'&&refs.length)messages.push({role:'system',content:'以下是参考资料，写作时参考其风格/设定，不要照抄原文：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
-  messages.push(...history.slice(-30));
-  try{
-    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':$('key').value.trim()},body:JSON.stringify({model:$('model').value,messages,temperature:parseFloat($('temp').value),stream:false})});
-    const data=await r.json();
-    if(!r.ok) throw new Error((data.error&&(data.error.message||data.error))||('HTTP '+r.status));
-    const reply=data.choices[0].message.content;
-    wait.textContent=reply; history.push({role:'assistant',content:reply});
-    localStorage.setItem('ds_history_'+mode,JSON.stringify(history.slice(-60)));
-  }catch(e){ wait.textContent='出错：'+e.message; }
+let mode=localStorage.getItem('ds_mode')||'chat';
+let convs=JSON.parse(localStorage.getItem('ds_convs')||'[]');
+let curId=localStorage.getItem('ds_cur')||null;
+let refs=JSON.parse(localStorage.getItem('ds_refs')||'[]');
+function cur(){ return convs.find(c=>c.id===curId&&c.mode===mode); }
+function ensure(){ let c=cur(); if(!c){ c={id:Date.now()+'',mode,msgs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); } return c; }
+function persist(){ localStorage.setItem('ds_convs',JSON.stringify(convs.slice(0,50))); localStorage.setItem('ds_cur',curId||''); localStorage.setItem('ds_mode',mode); }
+function render(){
+  $('tab-write').className=mode==='write'?'on':''; $('tab-chat').className=mode==='chat'?'on':'';
+  $('input').placeholder=mode==='write'?'写你的设定/要求…':'说点什么…';
+  const c=cur(); const box=$('chat'); box.innerHTML='';
+  if(!c||!c.msgs.length){ box.innerHTML='<div class="empty"><b>DS</b><br>'+(mode==='write'?'把设定发给我，开始写':'在呢，今天想聊什么')+'</div>'; return; }
+  c.msgs.forEach(m=>add(m.role,m.content,false));
   window.scrollTo(0,document.body.scrollHeight);
 }
-
-let refs=JSON.parse(localStorage.getItem('ds_refs')||'[]');
-function renderRefs(){ $('reflist').innerHTML=refs.map((r,i)=>'📄 '+r.name+'（'+Math.round(r.text.length/1000)+'k字） <a href="#" onclick="delRef('+i+');return false" style="color:#ff6961">删除</a>').join('<br>')||'<span style="color:#888">还没上传参考资料</span>'; }
+function add(role,text,scroll=true){
+  const e=document.querySelector('.empty'); if(e)e.remove();
+  const d=document.createElement('div'); d.className='row '+(role==='user'?'user':'ai');
+  d.innerHTML='<div class="who">'+(role==='user'?'me':'ds')+'</div><div class="txt"></div>';
+  d.querySelector('.txt').textContent=text; $('chat').appendChild(d);
+  if(scroll)window.scrollTo(0,document.body.scrollHeight);
+  return d.querySelector('.txt');
+}
+function setMode(m){ mode=m; const c=convs.find(x=>x.mode===m); curId=c?c.id:null; persist(); render(); }
+function newChat(){ const c={id:Date.now()+'',mode,msgs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); render(); $('input').focus(); }
+function openList(){
+  const list=convs.filter(c=>c.mode===mode&&c.msgs.length);
+  $('convlist').innerHTML=list.length?list.map(c=>'<div class="conv"><span>'+escapeHtml(c.title)+'</span><a href="#" onclick="openConv(\''+c.id+'\');return false">打开</a><a href="#" onclick="delConv(\''+c.id+'\');return false">删除</a></div>').join(''):'<p style="color:#b8a49d">还没有对话</p>';
+  $('list').classList.add('open');
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function openConv(id){ curId=id; persist(); closeModal('list'); render(); }
+function delConv(id){ convs=convs.filter(c=>c.id!==id); if(curId===id)curId=null; persist(); openList(); render(); }
+function openSettings(){
+  $('key').value=localStorage.getItem('ds_key')||'';
+  $('model').value=localStorage.getItem('ds_model')||'deepseek-flash';
+  $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value;
+  $('sys-write').value=localStorage.getItem('ds_sys_write')||localStorage.getItem('ds_system')||'';
+  $('sys-chat').value=localStorage.getItem('ds_sys_chat')||'';
+  renderRefs(); $('settings').classList.add('open');
+}
+function closeModal(id){ $(id).classList.remove('open'); }
+function saveSettings(){
+  localStorage.setItem('ds_key',$('key').value.trim());
+  localStorage.setItem('ds_model',$('model').value);
+  localStorage.setItem('ds_temp',$('temp').value);
+  localStorage.setItem('ds_sys_write',$('sys-write').value);
+  localStorage.setItem('ds_sys_chat',$('sys-chat').value);
+  closeModal('settings');
+}
+$('temp').oninput=e=>$('tempv').textContent=e.target.value;
+function renderRefs(){ $('reflist').innerHTML=refs.map((r,i)=>'📄 '+escapeHtml(r.name)+'（'+Math.round(r.text.length/1000)+'k字） <a href="#" onclick="delRef('+i+');return false" style="color:#d88">删除</a>').join('<br>')||'<span style="color:#b8a49d">还没上传</span>'; }
 function delRef(i){ refs.splice(i,1); localStorage.setItem('ds_refs',JSON.stringify(refs)); renderRefs(); }
 async function readPdf(file){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; let out='';
-  for(let n=1;n<=pdf.numPages;n++){ const page=await pdf.getPage(n); const tc=await page.getTextContent(); out+=tc.items.map(it=>it.str).join(' ')+'\n'; }
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise; let out='';
+  for(let n=1;n<=pdf.numPages;n++){ const tc=await (await pdf.getPage(n)).getTextContent(); out+=tc.items.map(i=>i.str).join(' ')+'\n'; }
   return out;
 }
 $('reffiles').onchange=async e=>{
-  for(const f of e.target.files){
-    try{ const text=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text();
-      refs.push({name:f.name,text:text.slice(0,120000)}); }
-    catch(err){ alert(f.name+' 读取失败：'+err.message); }
-  }
-  try{ localStorage.setItem('ds_refs',JSON.stringify(refs)); }catch(err){ alert('资料太大了，浏览器存不下，删掉一些再传'); }
+  for(const f of e.target.files){ try{ const t=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text(); refs.push({name:f.name,text:t.slice(0,120000)}); }catch(err){ alert(f.name+' 读取失败'); } }
+  try{ localStorage.setItem('ds_refs',JSON.stringify(refs)); }catch(err){ alert('资料太大了，删掉一些再传'); }
   renderRefs();
 };
-renderRefs();
-load();
-setMode(mode);
+async function send(){
+  const text=$('input').value.trim(); if(!text)return;
+  const key=localStorage.getItem('ds_key')||'';
+  if(!key){ openSettings(); alert('先填 API key'); return; }
+  $('input').value=''; const c=ensure();
+  if(!c.msgs.length)c.title=text.slice(0,24);
+  c.msgs.push({role:'user',content:text}); persist(); add('user',text);
+  const wait=add('assistant','…');
+  const messages=[];
+  const sys=localStorage.getItem(mode==='write'?'ds_sys_write':'ds_sys_chat')||'';
+  if(sys.trim())messages.push({role:'system',content:sys});
+  if(mode==='write'&&refs.length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
+  messages.push(...c.msgs.slice(-30));
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1')})});
+    const data=await r.json();
+    if(!r.ok)throw new Error((data.error&&(data.error.message||data.error))||('HTTP '+r.status));
+    const reply=data.choices[0].message.content;
+    wait.textContent=reply; c.msgs.push({role:'assistant',content:reply}); persist();
+  }catch(e){ wait.textContent='出错：'+e.message; }
+  window.scrollTo(0,document.body.scrollHeight);
+}
+$('input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
+render();
+if(!localStorage.getItem('ds_key'))openSettings();
 </script></body></html>
