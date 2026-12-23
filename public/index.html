@@ -21,6 +21,10 @@ summary{cursor:pointer;color:#a07d8c;font-size:14px}
 label{font-size:13px;color:#b3a49c}
 </style></head><body>
 <header><b>destiny ✦ 我的写文AI</b><span>DeepSeek 直连 · key 只存本机浏览器</span></header>
+<div style="max-width:760px;margin:auto;padding:6px 20px;display:flex;gap:10px">
+<button id="tab-write" onclick="setMode('write')">✦ 写文</button>
+<button id="tab-chat" onclick="setMode('chat')" style="background:#fff;color:#a07d8c">💬 聊天 1v1</button>
+</div>
 <details id="settings"><summary style="padding:12px 0">设置（key / 人设 / 模型）</summary>
 <label>DeepSeek API key</label><input id="key" type="password" placeholder="sk-...">
 <label>系统提示词（人设、文风、设定都写这里）</label><textarea id="system" rows="6" placeholder="你是一个写文助手，按我的设定写……"></textarea>
@@ -37,20 +41,27 @@ label{font-size:13px;color:#b3a49c}
 <div id="bar"><textarea id="input" rows="2" placeholder="写你的设定/要求…"></textarea><button onclick="send()">发送</button></div>
 <script>
 const $=id=>document.getElementById(id);
-let history=JSON.parse(localStorage.getItem('ds_history')||'[]');
+let mode=localStorage.getItem('ds_mode')||'write';
+let histories={write:JSON.parse(localStorage.getItem('ds_history_write')||localStorage.getItem('ds_history')||'[]'),chat:JSON.parse(localStorage.getItem('ds_history_chat')||'[]')};
+let history=histories[mode];
+function setMode(m){ mode=m; history=histories[m]; localStorage.setItem('ds_mode',m);
+  $('tab-write').style.background=m==='write'?'linear-gradient(135deg,#f3c6d3,#d9c2e9)':'#fff';
+  $('tab-chat').style.background=m==='chat'?'linear-gradient(135deg,#f3c6d3,#d9c2e9)':'#fff';
+  $('chat').innerHTML=''; history.forEach(x=>add(x.role,x.content,false));
+  $('input').placeholder=m==='write'?'写你的设定/要求…':'跟它聊天…'; window.scrollTo(0,document.body.scrollHeight); }
 function load(){ $('key').value=localStorage.getItem('ds_key')||''; $('system').value=localStorage.getItem('ds_system')||''; $('model').value=localStorage.getItem('ds_model')||'deepseek-flash'; $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value; history.forEach(m=>add(m.role,m.content,false)); if(!$('key').value)$('settings').open=true; }
 function saveSilent(){ localStorage.setItem('ds_key',$('key').value.trim()); localStorage.setItem('ds_system',$('system').value); localStorage.setItem('ds_model',$('model').value); localStorage.setItem('ds_temp',$('temp').value); }
 function save(){ saveSilent(); alert('已保存'); }
 $('temp').oninput=e=>$('tempv').textContent=e.target.value;
 function add(role,text,scroll=true){ const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai'); d.textContent=text; $('chat').appendChild(d); if(scroll)window.scrollTo(0,document.body.scrollHeight); return d; }
-function clearChat(){ history=[]; localStorage.removeItem('ds_history'); $('chat').innerHTML=''; }
+function clearChat(){ histories[mode]=[]; history=histories[mode]; localStorage.removeItem('ds_history_'+mode); $('chat').innerHTML=''; }
 async function send(){
   const text=$('input').value.trim(); if(!text)return;
   if(!$('key').value.trim()){ alert('先在设置里填 API key 并保存'); $('settings').open=true; return; }
   saveSilent(); $('input').value=''; add('user',text); history.push({role:'user',content:text});
   const wait=add('assistant','生成中…');
   const messages=[]; if($('system').value.trim())messages.push({role:'system',content:$('system').value});
-  if(refs.length)messages.push({role:'system',content:'以下是参考资料，写作时参考其风格/设定，不要照抄原文：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
+  if(mode==='write'&&refs.length)messages.push({role:'system',content:'以下是参考资料，写作时参考其风格/设定，不要照抄原文：\n\n'+refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
   messages.push(...history.slice(-30));
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':$('key').value.trim()},body:JSON.stringify({model:$('model').value,messages,temperature:parseFloat($('temp').value),stream:false})});
@@ -58,7 +69,7 @@ async function send(){
     if(!r.ok) throw new Error((data.error&&(data.error.message||data.error))||('HTTP '+r.status));
     const reply=data.choices[0].message.content;
     wait.textContent=reply; history.push({role:'assistant',content:reply});
-    localStorage.setItem('ds_history',JSON.stringify(history.slice(-60)));
+    localStorage.setItem('ds_history_'+mode,JSON.stringify(history.slice(-60)));
   }catch(e){ wait.textContent='出错：'+e.message; }
   window.scrollTo(0,document.body.scrollHeight);
 }
@@ -83,4 +94,5 @@ $('reffiles').onchange=async e=>{
 };
 renderRefs();
 load();
+setMode(mode);
 </script></body></html>
