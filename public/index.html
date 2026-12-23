@@ -30,7 +30,7 @@ label{font-size:13px;color:#b3a49c}
 <label>系统提示词（人设、文风、设定都写这里）</label><textarea id="system" rows="6" placeholder="你是一个写文助手，按我的设定写……"></textarea>
 <label>模型</label><select id="model"><option value="deepseek-flash">deepseek-flash（快、便宜）</option><option value="deepseek-v4-pro">deepseek-v4-pro（强、贵一点）</option></select>
 <label>温度 <span id="tempv">1.0</span></label><input id="temp" type="range" min="0" max="2" step="0.1" value="1">
-<button onclick="save()">保存设置</button> <button onclick="clearChat()" style="background:#444">清空对话</button>
+<button onclick="save()">保存设置</button> <button onclick="clearChat()" style="background:#fff;color:#a07d8c">清空对话</button>
 <p style="color:#888;font-size:13px">key 只保存在这台设备的浏览器里；发送时经本站转发到 DeepSeek，本站不保存。</p>
 <label>参考资料（上传 txt / md / pdf，可多选，存在本机浏览器，写文时自动带上）</label>
 <input id="reffiles" type="file" multiple accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf">
@@ -51,7 +51,7 @@ function setMode(m){ mode=m; history=histories[m]; localStorage.setItem('ds_mode
   $('input').placeholder=m==='write'?'写你的设定/要求…':'跟它聊天…'; window.scrollTo(0,document.body.scrollHeight); }
 function load(){ $('key').value=localStorage.getItem('ds_key')||''; $('system').value=localStorage.getItem('ds_system')||''; $('model').value=localStorage.getItem('ds_model')||'deepseek-flash'; $('temp').value=localStorage.getItem('ds_temp')||'1'; $('tempv').textContent=$('temp').value; history.forEach(m=>add(m.role,m.content,false)); if(!$('key').value)$('settings').open=true; }
 function saveSilent(){ localStorage.setItem('ds_key',$('key').value.trim()); localStorage.setItem('ds_system',$('system').value); localStorage.setItem('ds_model',$('model').value); localStorage.setItem('ds_temp',$('temp').value); }
-function save(){ saveSilent(); alert('已保存'); }
+function save(){ saveSilent(); $('settings').open=false; alert('已保存'); }
 $('temp').oninput=e=>$('tempv').textContent=e.target.value;
 function add(role,text,scroll=true){ const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai'); d.textContent=text; $('chat').appendChild(d); if(scroll)window.scrollTo(0,document.body.scrollHeight); return d; }
 function clearChat(){ histories[mode]=[]; history=histories[mode]; localStorage.removeItem('ds_history_'+mode); $('chat').innerHTML=''; }
