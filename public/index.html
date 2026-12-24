@@ -16,7 +16,7 @@ body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:#faf
 .who{flex:0 0 30px;font-weight:700;font-size:13px;padding-top:3px;color:#c58aa2}
 .row.ai .who{color:#93a3d4}
 .txt{white-space:pre-wrap;flex:1;word-break:break-word}
-.dl{display:block;margin-top:10px;border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:#8a7a74}
+.dl{align-self:flex-start;display:block;margin-top:10px;border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:#8a7a74}
 .empty{text-align:center;color:#c4b3ac;margin-top:18vh;font-size:15px;line-height:2}
 .empty b{font-size:28px;letter-spacing:4px;color:#d8c2ba}
 #refbar{position:fixed;bottom:92px;left:14px;right:14px;max-width:692px;margin:auto;display:flex;gap:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none}
@@ -92,7 +92,7 @@ function render(){
 function add(role,text,scroll=true){
   const e=document.querySelector('.empty'); if(e)e.remove();
   const d=document.createElement('div'); d.className='row '+(role==='user'?'user':'ai');
-  d.innerHTML='<div class="who">'+(role==='user'?'me':'ds')+'</div><div class="txt"></div>';
+  d.innerHTML='<div class="who">'+(role==='user'?'me':'ds')+'</div><div style="flex:1;min-width:0"><div class="txt"></div></div>';
   const tx=d.querySelector('.txt'); tx.textContent=text;
   if(role!=='user'){ const b=document.createElement('button'); b.className='dl'; b.textContent='下载 txt'; b.onclick=()=>downloadTxt(tx.textContent); tx.after(b); }
   $('chat').appendChild(d);
@@ -163,10 +163,18 @@ async function send(){
   if(c.refs&&c.refs.length)messages.push({role:'system',content:'这个对话的参考资料（参考风格/设定，不要照抄原文）：\n\n'+c.refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,40000)});
   messages.push(...c.msgs.slice(-30));
   try{
-    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1'),max_tokens:8000})});
-    if(!r.ok){const t=await r.text();throw new Error(t.slice(0,200)||('HTTP '+r.status));}
-    let reply='';const reader=r.body.getReader();const dec=new TextDecoder();let buf='';
-    while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;try{const j=JSON.parse(d);const delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){reply+=delta;wait.textContent=reply;}}catch(e){}}}
+    let reply='';
+    const m=text.match(/(\d+(?:\.\d+)?)\s*万字/); const m2=text.match(/(\d{4,})\s*字/);
+    const target=m?parseFloat(m[1])*10000:(m2?parseInt(m2[1]):0);
+    for(let round=0;round<8;round++){
+      const msgs=round===0?messages:[...messages,{role:'assistant',content:reply},{role:'user',content:'继续往下写，不要重复已经写过的内容，不要总结，直接接着上一句写，直到全文达到'+target+'字左右再收尾。'}];
+      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages:msgs,temperature:parseFloat(localStorage.getItem('ds_temp')||'1'),max_tokens:8000})});
+      if(!r.ok){const t=await r.text();throw new Error(t.slice(0,200)||('HTTP '+r.status));}
+      const reader=r.body.getReader();const dec=new TextDecoder();let buf='',got=0;
+      while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;try{const j=JSON.parse(d);const delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){reply+=delta;got+=delta.length;wait.textContent=reply;}}catch(e){}}}
+      if(!target||reply.length>=target*0.9||got<50)break;
+      wait.textContent=reply+'\n\n（已写 '+reply.length+' 字，继续写…）';
+    }
     if(!reply)throw new Error('没有返回内容，资料可能太多了，删掉几个文件再试');
     wait.textContent=reply; c.msgs.push({role:'assistant',content:reply}); persist();
   }catch(e){ wait.textContent='出错：'+e.message; }
