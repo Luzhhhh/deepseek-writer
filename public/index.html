@@ -16,6 +16,7 @@ body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:#faf
 .who{flex:0 0 30px;font-weight:700;font-size:13px;padding-top:3px;color:#c58aa2}
 .row.ai .who{color:#93a3d4}
 .txt{white-space:pre-wrap;flex:1;word-break:break-word}
+.dl{display:block;margin-top:10px;border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:#8a7a74}
 .empty{text-align:center;color:#c4b3ac;margin-top:18vh;font-size:15px;line-height:2}
 .empty b{font-size:28px;letter-spacing:4px;color:#d8c2ba}
 #refbar{position:fixed;bottom:92px;left:14px;right:14px;max-width:692px;margin:auto;display:flex;gap:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none}
@@ -92,7 +93,9 @@ function add(role,text,scroll=true){
   const e=document.querySelector('.empty'); if(e)e.remove();
   const d=document.createElement('div'); d.className='row '+(role==='user'?'user':'ai');
   d.innerHTML='<div class="who">'+(role==='user'?'me':'ds')+'</div><div class="txt"></div>';
-  d.querySelector('.txt').textContent=text; $('chat').appendChild(d);
+  const tx=d.querySelector('.txt'); tx.textContent=text;
+  if(role!=='user'){ const b=document.createElement('button'); b.className='dl'; b.textContent='下载 txt'; b.onclick=()=>downloadTxt(tx.textContent); tx.after(b); }
+  $('chat').appendChild(d);
   if(scroll)window.scrollTo(0,document.body.scrollHeight);
   return d.querySelector('.txt');
 }
@@ -142,6 +145,7 @@ async function readPdf(file){
 function renderConvRefs(){ const c=cur(); const list=(c&&c.refs)||[]; $('convrefs').innerHTML=list.map((r,i)=>'<span class="chip">📄 '+escapeHtml(r.name)+' <a href="#" onclick="delConvRef('+i+');return false">✕</a></span>').join(' '); }
 function delConvRef(i){ const c=cur(); if(c&&c.refs){c.refs.splice(i,1); persist(); renderConvRefs();} }
 $('convfiles').onchange=async e=>{ const c=ensure(); c.refs=c.refs||[]; for(const f of e.target.files){ try{ const t=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text(); c.refs.push({name:f.name,text:t.slice(0,120000)}); }catch(err){ alert(f.name+' 读取失败'); } } try{persist();}catch(err){alert('资料太大了，删掉一些再传');} e.target.value=''; renderConvRefs(); };
+function downloadTxt(text){ const blob=new Blob([text],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='DS-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt'; a.click(); }
 async function send(){
   const text=$('input').value.trim(); if(!text)return;
   const key=localStorage.getItem('ds_key')||'';
