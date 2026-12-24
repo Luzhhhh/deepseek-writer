@@ -155,14 +155,15 @@ async function send(){
   if(globalSys.trim())messages.push({role:'system',content:globalSys});
   const sys=localStorage.getItem(mode==='write'?'ds_sys_write':'ds_sys_chat')||'';
   if(sys.trim())messages.push({role:'system',content:sys});
-  if(refs[mode].length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs[mode].map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
-  if(c.refs&&c.refs.length)messages.push({role:'system',content:'这个对话的参考资料（参考风格/设定，不要照抄原文）：\n\n'+c.refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
+  if(refs[mode].length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs[mode].map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,40000)});
+  if(c.refs&&c.refs.length)messages.push({role:'system',content:'这个对话的参考资料（参考风格/设定，不要照抄原文）：\n\n'+c.refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,40000)});
   messages.push(...c.msgs.slice(-30));
   try{
-    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1')})});
-    const data=await r.json();
-    if(!r.ok)throw new Error((data.error&&(data.error.message||data.error))||('HTTP '+r.status));
-    const reply=data.choices[0].message.content;
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1'),max_tokens:8000})});
+    if(!r.ok){const t=await r.text();throw new Error(t.slice(0,200)||('HTTP '+r.status));}
+    let reply='';const reader=r.body.getReader();const dec=new TextDecoder();let buf='';
+    while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;try{const j=JSON.parse(d);const delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){reply+=delta;wait.textContent=reply;}}catch(e){}}}
+    if(!reply)throw new Error('没有返回内容，资料可能太多了，删掉几个文件再试');
     wait.textContent=reply; c.msgs.push({role:'assistant',content:reply}); persist();
   }catch(e){ wait.textContent='出错：'+e.message; }
   window.scrollTo(0,document.body.scrollHeight);
