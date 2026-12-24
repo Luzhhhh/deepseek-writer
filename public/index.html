@@ -37,7 +37,13 @@ input,textarea,select{width:100%;border:1px solid #f0e2de;border-radius:14px;pad
 .conv{padding:12px 6px;border-bottom:1px solid #f5ece9;display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .conv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conv a{color:#c58aa2;text-decoration:none;flex:0 0 auto}
+#login{position:fixed;inset:0;background:#faf8f7;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .box{width:100%;max-width:340px;text-align:center}
+#login h1{letter-spacing:6px;font-size:34px;margin:0 0 8px}
+#login p{color:#b8a49d;font-size:14px}
+#login button{width:100%;border:0;border-radius:999px;padding:13px;background:linear-gradient(135deg,#f2c4d4,#d8c6ee);color:#5c4450;font-size:16px;margin-top:18px}
 </style></head><body>
+<div id="login"><div class="box"><h1>DS</h1><p>登录</p><input id="lu" placeholder="名字" autocomplete="username"><input id="lp" type="password" placeholder="密码" autocomplete="current-password"><button onclick="doLogin()">登录</button><p id="lerr" style="color:#d88"></p></div></div>
 <div class="top"><div class="logo">DS</div>
 <div class="tabs"><button id="tab-write" onclick="setMode('write')">写文</button><button id="tab-chat" onclick="setMode('chat')">聊天</button></div>
 <div class="sp"></div>
@@ -86,7 +92,7 @@ function render(){
   $('input').placeholder=mode==='write'?'写你的设定/要求…':'说点什么…';
   const c=cur(); renderConvRefs(); const box=$('chat'); box.innerHTML='';
   if(!c||!c.msgs.length){ box.innerHTML='<div class="empty"><b>DS</b><br>'+(mode==='write'?'把设定发给我，开始写':'在呢，今天想聊什么')+'</div>'; return; }
-  c.msgs.forEach(m=>add(m.role,m.content,false));
+  c.msgs.forEach(m=>add(m.role,m.content,false)); if(c.partial)add('assistant',c.partial+'\n\n（上次中断了，发「继续写一万字」接着写）',false);
   window.scrollTo(0,document.body.scrollHeight);
 }
 function add(role,text,scroll=true){
@@ -150,7 +156,7 @@ async function send(){
   const text=$('input').value.trim(); if(!text)return;
   const key=localStorage.getItem('ds_key')||'';
   if(!key){ openSettings(); alert('先填 API key'); return; }
-  $('input').value=''; const c=ensure();
+  $('input').value=''; const c=ensure(); try{await navigator.wakeLock.request('screen')}catch(e){}
   if(!c.msgs.length)c.title=text.slice(0,24);
   c.msgs.push({role:'user',content:text}); persist(); add('user',text);
   const wait=add('assistant','…');
@@ -171,16 +177,18 @@ async function send(){
       const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages:msgs,temperature:parseFloat(localStorage.getItem('ds_temp')||'1'),max_tokens:8000})});
       if(!r.ok){const t=await r.text();throw new Error(t.slice(0,200)||('HTTP '+r.status));}
       const reader=r.body.getReader();const dec=new TextDecoder();let buf='',got=0;
-      while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;try{const j=JSON.parse(d);const delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){reply+=delta;got+=delta.length;wait.textContent=reply;}}catch(e){}}}
+      while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;try{const j=JSON.parse(d);const delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){reply+=delta;got+=delta.length;wait.textContent=reply;if(reply.length%500<delta.length){c.partial=reply;try{persist()}catch(e){}}}}catch(e){}}}
       if(!target||reply.length>=target*0.9||got<50)break;
       wait.textContent=reply+'\n\n（已写 '+reply.length+' 字，继续写…）';
     }
     if(!reply)throw new Error('没有返回内容，资料可能太多了，删掉几个文件再试');
-    wait.textContent=reply; c.msgs.push({role:'assistant',content:reply}); persist();
+    wait.textContent=reply; c.partial=''; c.msgs.push({role:'assistant',content:reply}); persist();
   }catch(e){ wait.textContent='出错：'+e.message; }
   window.scrollTo(0,document.body.scrollHeight);
 }
 $('input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
+function doLogin(){ if($('lu').value.trim()==='AJ'&&$('lp').value==='annyeongz1732'){ sessionStorage.setItem('ds_login','1'); $('login').style.display='none'; if(!localStorage.getItem('ds_key'))openSettings(); } else $('lerr').textContent='名字或密码不对'; }
+$('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+if(sessionStorage.getItem('ds_login'))$('login').style.display='none';
 render();
-if(!localStorage.getItem('ds_key'))openSettings();
 </script></body></html>
