@@ -18,6 +18,10 @@ body{font-family:-apple-system,"PingFang SC",sans-serif;margin:0;background:#faf
 .txt{white-space:pre-wrap;flex:1;word-break:break-word}
 .empty{text-align:center;color:#c4b3ac;margin-top:18vh;font-size:15px;line-height:2}
 .empty b{font-size:28px;letter-spacing:4px;color:#d8c2ba}
+#refbar{position:fixed;bottom:92px;left:14px;right:14px;max-width:692px;margin:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#addref{border:1px solid #eee0dc;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;color:#6b5a54;box-shadow:0 6px 18px rgba(190,155,145,.18)}
+.chip{background:#fff;border:1px solid #f0e2de;border-radius:999px;padding:7px 12px;font-size:13px;color:#6b5a54}
+.chip a{color:#d88;text-decoration:none;margin-left:6px}
 #bar{position:fixed;bottom:16px;left:14px;right:14px;max-width:692px;margin:auto;background:#fff;border:1px solid #f0e2de;border-radius:28px;box-shadow:0 12px 34px rgba(190,155,145,.28);display:flex;gap:8px;padding:8px;align-items:flex-end}
 #input{flex:1;border:0;outline:none;resize:none;font-size:16px;padding:10px 12px;max-height:120px;font-family:inherit;background:transparent}
 #send{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(135deg,#f2c4d4,#d8c6ee);color:#5c4450;font-size:15px}
@@ -40,6 +44,7 @@ input,textarea,select{width:100%;border:1px solid #f0e2de;border-radius:14px;pad
 <button class="icon" onclick="newChat()">＋ 新对话</button>
 <button class="icon" onclick="openSettings()">⚙</button></div>
 <div id="chat"></div>
+<div id="refbar"><button id="addref" onclick="document.getElementById('convfiles').click()">＋ 添加资料</button><span id="convrefs"></span><input id="convfiles" type="file" multiple accept=".txt,.md,.pdf" style="display:none"></div>
 <div id="bar"><textarea id="input" rows="1" placeholder="说点什么…"></textarea><button id="send" onclick="send()">发送</button></div>
 
 <div class="modal" id="settings"><div class="sheet">
@@ -73,12 +78,12 @@ let convs=JSON.parse(localStorage.getItem('ds_convs')||'[]');
 let curId=localStorage.getItem('ds_cur')||null;
 let refs={write:JSON.parse(localStorage.getItem('ds_refs_write')||localStorage.getItem('ds_refs')||'[]'),chat:JSON.parse(localStorage.getItem('ds_refs_chat')||'[]')};
 function cur(){ return convs.find(c=>c.id===curId&&c.mode===mode); }
-function ensure(){ let c=cur(); if(!c){ c={id:Date.now()+'',mode,msgs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); } return c; }
+function ensure(){ let c=cur(); if(!c){ c={id:Date.now()+'',mode,msgs:[],refs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); } return c; }
 function persist(){ localStorage.setItem('ds_convs',JSON.stringify(convs.slice(0,50))); localStorage.setItem('ds_cur',curId||''); localStorage.setItem('ds_mode',mode); }
 function render(){
   $('tab-write').className=mode==='write'?'on':''; $('tab-chat').className=mode==='chat'?'on':'';
   $('input').placeholder=mode==='write'?'写你的设定/要求…':'说点什么…';
-  const c=cur(); const box=$('chat'); box.innerHTML='';
+  const c=cur(); renderConvRefs(); const box=$('chat'); box.innerHTML='';
   if(!c||!c.msgs.length){ box.innerHTML='<div class="empty"><b>DS</b><br>'+(mode==='write'?'把设定发给我，开始写':'在呢，今天想聊什么')+'</div>'; return; }
   c.msgs.forEach(m=>add(m.role,m.content,false));
   window.scrollTo(0,document.body.scrollHeight);
@@ -92,9 +97,9 @@ function add(role,text,scroll=true){
   return d.querySelector('.txt');
 }
 function setMode(m){ mode=m; const c=convs.find(x=>x.mode===m); curId=c?c.id:null; persist(); render(); }
-function newChat(){ const c={id:Date.now()+'',mode,msgs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); render(); $('input').focus(); }
+function newChat(){ const c={id:Date.now()+'',mode,msgs:[],refs:[],title:'新对话'}; convs.unshift(c); curId=c.id; persist(); render(); $('input').focus(); }
 function openList(){
-  const list=convs.filter(c=>c.mode===mode&&c.msgs.length);
+  const list=convs.filter(c=>c.mode===mode&&(c.msgs.length||(c.refs&&c.refs.length)));
   $('convlist').innerHTML=list.length?list.map(c=>'<div class="conv"><span>'+escapeHtml(c.title)+'</span><a href="#" onclick="openConv(\''+c.id+'\');return false">打开</a><a href="#" onclick="delConv(\''+c.id+'\');return false">删除</a></div>').join(''):'<p style="color:#b8a49d">还没有对话</p>';
   $('list').classList.add('open');
 }
@@ -134,6 +139,9 @@ async function readPdf(file){
   try{ localStorage.setItem('ds_refs_'+m,JSON.stringify(refs[m])); }catch(err){ alert('资料太大了，删掉一些再传'); }
   renderRefs();
 }; });
+function renderConvRefs(){ const c=cur(); const list=(c&&c.refs)||[]; $('convrefs').innerHTML=list.map((r,i)=>'<span class="chip">📄 '+escapeHtml(r.name)+' <a href="#" onclick="delConvRef('+i+');return false">✕</a></span>').join(' '); }
+function delConvRef(i){ const c=cur(); if(c&&c.refs){c.refs.splice(i,1); persist(); renderConvRefs();} }
+$('convfiles').onchange=async e=>{ const c=ensure(); c.refs=c.refs||[]; for(const f of e.target.files){ try{ const t=f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await f.text(); c.refs.push({name:f.name,text:t.slice(0,120000)}); }catch(err){ alert(f.name+' 读取失败'); } } try{persist();}catch(err){alert('资料太大了，删掉一些再传');} e.target.value=''; renderConvRefs(); };
 async function send(){
   const text=$('input').value.trim(); if(!text)return;
   const key=localStorage.getItem('ds_key')||'';
@@ -148,6 +156,7 @@ async function send(){
   const sys=localStorage.getItem(mode==='write'?'ds_sys_write':'ds_sys_chat')||'';
   if(sys.trim())messages.push({role:'system',content:sys});
   if(refs[mode].length)messages.push({role:'system',content:'参考资料（参考风格/设定，不要照抄原文）：\n\n'+refs[mode].map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
+  if(c.refs&&c.refs.length)messages.push({role:'system',content:'这个对话的参考资料（参考风格/设定，不要照抄原文）：\n\n'+c.refs.map(r=>'【'+r.name+'】\n'+r.text).join('\n\n').slice(0,60000)});
   messages.push(...c.msgs.slice(-30));
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key},body:JSON.stringify({model:localStorage.getItem('ds_model')||'deepseek-flash',messages,temperature:parseFloat(localStorage.getItem('ds_temp')||'1')})});
