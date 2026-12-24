@@ -1,16 +1,9 @@
-export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
-  const key = req.headers['x-api-key'];
-  if (!key) return res.status(400).json({ error: 'missing api key' });
-  try {
-    const upstream = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
-      body: JSON.stringify(req.body),
-    });
-    const data = await upstream.json().catch(() => ({}));
-    return res.status(upstream.status).json(data);
-  } catch (e) {
-    return res.status(502).json({ error: String(e && e.message || e) });
-  }
+export const config={runtime:'edge'};
+export default async function handler(req){
+  if(req.method!=='POST')return new Response('method not allowed',{status:405});
+  const key=req.headers.get('x-api-key');
+  if(!key)return new Response(JSON.stringify({error:'missing api key'}),{status:400,headers:{'Content-Type':'application/json'}});
+  const body=await req.json();
+  const upstream=await fetch('https://api.deepseek.com/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({...body,stream:true})});
+  return new Response(upstream.body,{status:upstream.status,headers:{'Content-Type':upstream.headers.get('content-type')||'text/event-stream','Cache-Control':'no-cache'}});
 }
